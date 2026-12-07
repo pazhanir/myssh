@@ -41,6 +41,51 @@ curl -fsSL https://raw.githubusercontent.com/pazhanir/myssh/main/install.sh | sh
 curl -fsSL https://raw.githubusercontent.com/pazhanir/myssh/main/install.sh | sudo sh -s -- --server
 ```
 
+### Setting the Setup Password Manually (on the VM)
+
+* **Before installing `mysshd`:**
+  ```sh
+  sudo mkdir -p /etc/myssh
+  printf '%s\n' 'YourSetupPassword' | sudo tee /etc/myssh/enroll-secret >/dev/null
+  sudo chmod 600 /etc/myssh/enroll-secret
+  ```
+  When you run `sudo apt-get install -y mysshd` afterward, it keeps your password, fixes ownership to `mysshd:mysshd`, and starts the service.
+
+* **After installing `mysshd` (to replace the auto-generated password):**
+  ```sh
+  printf '%s\n' 'YourSetupPassword' | sudo tee /etc/myssh/enroll-secret >/dev/null
+  sudo chown mysshd:mysshd /etc/myssh/enroll-secret
+  sudo chmod 600 /etc/myssh/enroll-secret
+  sudo systemctl restart mysshd
+  ```
+  *(Alternatively, set `MYSSHD_ENROLL_SECRET=YourSetupPassword` in `/etc/default/mysshd` and run `sudo systemctl restart mysshd`.)*
+
+* Allow inbound TCP **`8443`** in your cloud security group / `ufw` (`sudo ufw allow 8443/tcp` if `ufw` is active).
+
+### Automated VM Setup (`cloud-init`)
+
+Paste into your VM’s User Data (omit `write_files` to let `apt` auto-generate `/etc/myssh/enroll-secret`):
+
+```yaml
+#cloud-config
+write_files:
+  - path: /etc/myssh/enroll-secret
+    permissions: "0600"
+    owner: root:root
+    content: |
+      YourSetupPassword
+
+runcmd:
+  - |
+    set -euo pipefail
+    echo "deb [trusted=yes] https://pazhanir.github.io/myssh stable main" > /etc/apt/sources.list.d/myssh.list
+    apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y mysshd
+    if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+      ufw allow 8443/tcp
+    fi
+```
+
 ## Quick Start
 
 1. **On the VM:**
