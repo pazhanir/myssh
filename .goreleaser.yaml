@@ -1,0 +1,135 @@
+version: 2
+
+project_name: myssh
+
+before:
+  hooks:
+    - go test -race ./...
+
+builds:
+  - id: myssh
+    main: ./cmd/myssh
+    binary: myssh
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: mysshd
+    main: ./cmd/mysshd
+    binary: mysshd
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: myssh-archive
+    ids:
+      - myssh
+    formats:
+      - tar.gz
+    name_template: "myssh_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+  - id: mysshd-archive
+    ids:
+      - mysshd
+    formats:
+      - tar.gz
+    name_template: "mysshd_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+nfpms:
+  - id: mysshd-deb
+    package_name: mysshd
+    ids:
+      - mysshd
+    formats:
+      - deb
+    file_name_template: "mysshd_{{ .Version }}_{{ .Arch }}"
+    vendor: pazhanir
+    homepage: https://github.com/pazhanir/myssh
+    maintainer: pazhanir <https://github.com/pazhanir/myssh>
+    description: TLS+WebSocket SSH bridge daemon for networks where port 22 is blocked
+    license: MIT
+    bindir: /usr/bin
+    contents:
+      - src: deploy/deb/mysshd.service
+        dst: /lib/systemd/system/mysshd.service
+      - src: deploy/deb/mysshd.default
+        dst: /etc/default/mysshd
+        type: config|noreplace
+    scripts:
+      postinstall: deploy/deb/postinst
+      preremove: deploy/deb/prerm
+      postremove: deploy/deb/postrm
+
+  - id: myssh-deb
+    package_name: myssh
+    ids:
+      - myssh
+    formats:
+      - deb
+    file_name_template: "myssh_{{ .Version }}_{{ .Arch }}"
+    vendor: pazhanir
+    homepage: https://github.com/pazhanir/myssh
+    maintainer: pazhanir <https://github.com/pazhanir/myssh>
+    description: Dual-path SSH client shim and TLS+WebSocket tunnel
+    license: MIT
+    bindir: /usr/bin
+    contents:
+      - src: /usr/bin/myssh
+        dst: /usr/lib/myssh/bin/ssh
+        type: symlink
+      - src: /usr/bin/myssh
+        dst: /usr/lib/myssh/bin/scp
+        type: symlink
+      - src: /usr/bin/myssh
+        dst: /usr/lib/myssh/bin/sftp
+        type: symlink
+
+brews:
+  - name: myssh
+    ids:
+      - myssh-archive
+    repository:
+      owner: pazhanir
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    homepage: https://github.com/pazhanir/myssh
+    description: Dual-path SSH client shim and TLS+WebSocket tunnel
+    license: MIT
+    directory: Formula
+    install: |
+      bin.install "myssh"
+      (libexec/"bin").install_symlink bin/"myssh" => "ssh"
+      (libexec/"bin").install_symlink bin/"myssh" => "scp"
+      (libexec/"bin").install_symlink bin/"myssh" => "sftp"
+    caveats: |
+      To route ssh, scp, sftp, sshpass, and git through myssh automatically,
+      add the shim directory ahead of /usr/bin in your PATH (~/.zshrc):
+
+        export PATH="#{opt_libexec}/bin:$PATH"
+
+      Then enroll once against your VM:
+        myssh init <vm-ip>
+    test: |
+      system "#{bin}/myssh", "version"
+
+checksum:
+  name_template: "checksums.txt"
+
+release:
+  github:
+    owner: pazhanir
+    name: myssh

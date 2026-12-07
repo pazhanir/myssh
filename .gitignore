@@ -1,0 +1,5 @@
+bin/
+dist/
+*.deb
+*.tar.gz
+.DS_Store

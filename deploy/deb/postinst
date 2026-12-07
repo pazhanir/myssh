@@ -1,0 +1,27 @@
+#!/bin/sh
+set -e
+
+if ! id -u mysshd >/dev/null 2>&1; then
+  useradd --system --no-create-home --shell /usr/sbin/nologin mysshd
+fi
+
+mkdir -p /etc/myssh
+chmod 700 /etc/myssh
+
+if [ ! -f /etc/myssh/enroll-secret ]; then
+  if ! grep -q '^MYSSHD_ENROLL_SECRET=.' /etc/default/mysshd 2>/dev/null; then
+    SECRET="$(head -c 18 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')"
+    printf '%s\n' "$SECRET" > /etc/myssh/enroll-secret
+    chmod 600 /etc/myssh/enroll-secret
+    echo "mysshd: generated setup password in /etc/myssh/enroll-secret: $SECRET"
+    echo "mysshd: run 'myssh init <vm-ip>' from your laptop to enroll."
+  fi
+fi
+
+chown -R mysshd:mysshd /etc/myssh
+
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  systemctl daemon-reload || true
+  systemctl enable mysshd.service || true
+  systemctl restart mysshd.service || true
+fi

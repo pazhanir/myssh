@@ -1,0 +1,10 @@
+# Configuration for mysshd.service
+LISTEN_ADDR=:8443
+TARGET_ADDR=127.0.0.1:22
+CERT_DIR=/etc/myssh
+WS_PATH=/ws
+# Optional enrollment controls:
+# MYSSHD_ENROLL_SECRET=
+# MYSSHD_ENROLL_TTL=24h
+# MYSSHD_ENROLL_USES=0
+EXTRA_ARGS=

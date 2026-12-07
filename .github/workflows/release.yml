@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      - name: Install APT repo tools
+        run: sudo apt-get update && sudo apt-get install -y dpkg-dev apt-utils
+
+      - name: Publish APT repository to gh-pages
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apt-work
+          cp dist/*.deb /tmp/apt-work/
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          mkdir -p pool/main dists/stable/main/binary-amd64 dists/stable/main/binary-arm64
+          cp /tmp/apt-work/*.deb pool/main/
+
+          dpkg-scanpackages --multiversion --arch amd64 pool/main > dists/stable/main/binary-amd64/Packages
+          gzip -k -f dists/stable/main/binary-amd64/Packages
+
+          dpkg-scanpackages --multiversion --arch arm64 pool/main > dists/stable/main/binary-arm64/Packages
+          gzip -k -f dists/stable/main/binary-arm64/Packages
+
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="myssh" \
+            -o APT::FTPArchive::Release::Label="myssh" \
+            -o APT::FTPArchive::Release::Suite="stable" \
+            -o APT::FTPArchive::Release::Codename="stable" \
+            -o APT::FTPArchive::Release::Architectures="amd64 arm64" \
+            -o APT::FTPArchive::Release::Components="main" \
+            release dists/stable > dists/stable/Release
+
+          rm -f dists/stable/Release.gpg dists/stable/InRelease myssh.gpg
+          SIGNED=false
+          if [ -n "${APT_GPG_PRIVATE_KEY:-}" ]; then
+            printf '%s\n' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')"
+            gpg --batch --yes --pinentry-mode loopback --passphrase "${APT_GPG_PASSPHRASE:-}" -u "$KEY_ID" -abs -o dists/stable/Release.gpg dists/stable/Release
+            gpg --batch --yes --pinentry-mode loopback --passphrase "${APT_GPG_PASSPHRASE:-}" -u "$KEY_ID" --clearsign -o dists/stable/InRelease dists/stable/Release
+            gpg --batch --yes --export "$KEY_ID" > myssh.gpg
+            SIGNED=true
+          fi
+
+          if [ "$SIGNED" = "true" ]; then
+            APT_LINE="deb [signed-by=/usr/share/keyrings/myssh.gpg] https://pazhanir.github.io/myssh stable main"
+            KEY_CMD="curl -fsSL https://pazhanir.github.io/myssh/myssh.gpg | sudo tee /usr/share/keyrings/myssh.gpg >/dev/null"
+          else
+            APT_LINE="deb [trusted=yes] https://pazhanir.github.io/myssh stable main"
+            KEY_CMD="# (Unsigned repo; set APT_GPG_PRIVATE_KEY secret to enable signed-by)"
+          fi
+
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html><head><meta charset="utf-8"><title>myssh APT Repository</title></head>' \
+            '<body><h1>myssh APT Repository</h1><pre>' \
+            "$KEY_CMD" \
+            "echo \"$APT_LINE\" | sudo tee /etc/apt/sources.list.d/myssh.list" \
+            'sudo apt-get update && sudo apt-get install -y mysshd' \
+            '</pre></body></html>' > index.html
+
+          touch .nojekyll
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish APT repository for ${{ github.ref_name }}"
+            git push origin gh-pages
+          fi
