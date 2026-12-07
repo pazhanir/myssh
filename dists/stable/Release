@@ -1,0 +1,31 @@
+Architectures: amd64 arm64
+Codename: stable
+Components: main
+Date: Mon, 07 Dec 2026 16:39:41 +0000
+Label: myssh
+Origin: myssh
+Suite: stable
+MD5Sum:
+ fce2643abae157a195f4e2fbf111ee70              140 Release
+ 222da5e303f55ea9a9ec4e526b729fc4              967 main/binary-amd64/Packages
+ 86026e3b31ea7b070198cf5f6151e7da              516 main/binary-amd64/Packages.gz
+ f9632268b5e013e1fb670f26a94754de              967 main/binary-arm64/Packages
+ 38e14b7d8b871658e3df8987c07b8a70              514 main/binary-arm64/Packages.gz
+SHA1:
+ 5ec641f3291b6c92a3ee27b24ec8fc2dcc4bcc44              140 Release
+ 8931b160650c72fadbe95a1582013b96ea9af6ff              967 main/binary-amd64/Packages
+ 371441aac2e11dd574373d3260d683e0ed5b35ce              516 main/binary-amd64/Packages.gz
+ 5b8a225efb376bfd603055954aa44377a4f0c969              967 main/binary-arm64/Packages
+ 89827ffd2f1ce7d9a97a31f8e96fea707b58000b              514 main/binary-arm64/Packages.gz
+SHA256:
+ abbec44f49d15506725c502fb896f31a3468067ad165e7b5149ad452a89f7663              140 Release
+ c4e900f6564838ddc39ff5080b40e91c47de4dc4db157d267f5ea9f13b2716a7              967 main/binary-amd64/Packages
+ 3e72f95f0aae9b677b01b53ee0c5930c6b1daef9ca9221c59959dc8c6ab6bead              516 main/binary-amd64/Packages.gz
+ 6cbc9f0d5721bb470ec4447fad033a52d148d321cdffe559e11a954ffa40286e              967 main/binary-arm64/Packages
+ 8aa55f9b9cb7233b7b555949e5d202ac0eb9f35e9807c5ac33ded8441da0f1d0              514 main/binary-arm64/Packages.gz
+SHA512:
+ 81b1a57421103f43af419ef879e63896a7801cc63249e0ad464d777a98c127fc950bbedf98e28ef484f7e5620da607577ab66c7e55b060b94724817c0bc9ea83              140 Release
+ a8b39c36a8a093b481a991981e186475f02f5e1d32cac86ed2f52d43660ec1a540670ae43c9f2710e915bf371354550b129bb30639be079ad637a22aed49f52f              967 main/binary-amd64/Packages
+ 313b835684d2194a166a51d349a9d7dda474570bbf4be1af5bd90b34ef26b88c1368b5d6e6614b6225e2c6d71e4d5c89a031478641500de57d4b7da89543861a              516 main/binary-amd64/Packages.gz
+ 38974d779bac00d0e9298a5822d970c16a16d38cff23f006722c0e78a7582432dc79cdc8730b9b3a92d757d8ca29251fca0daa9b10e013f7cdf9c0677f920a20              967 main/binary-arm64/Packages
+ 7dae2d24fc434e75e1e46ea0647f88c8411f6657fc1380b8727a9a584ea130a11eae4410efc888d839530d160ff1615c427bc76a8e52d3566df5dd75f0acd16c              514 main/binary-arm64/Packages.gz

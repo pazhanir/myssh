@@ -1,0 +1,28 @@
+Package: myssh
+Version: 0.1.0
+Architecture: amd64
+Maintainer: pazhanir <https://github.com/pazhanir/myssh>
+Installed-Size: 7020
+Filename: pool/main/myssh_0.1.0_amd64.deb
+Size: 3076336
+MD5sum: fb4d79e02e8abda6eb67b05506a3932b
+SHA1: 267bf1f505c5d64256cf0f53696e28285a5d0ffa
+SHA256: 6518624c53dcafd6b26490ce96721afa91f590fddde0a11da12178b4c392fd4b
+Priority: optional
+Homepage: https://github.com/pazhanir/myssh
+Description: Dual-path SSH client shim and TLS+WebSocket tunnel
+
+Package: mysshd
+Version: 0.1.0
+Architecture: amd64
+Maintainer: pazhanir <https://github.com/pazhanir/myssh>
+Installed-Size: 7409
+Filename: pool/main/mysshd_0.1.0_amd64.deb
+Size: 3172360
+MD5sum: df398c201435e6834234a22eb63e66f7
+SHA1: 416bd0f2f0855c90aa609999e705d1db14779019
+SHA256: 8e8a990bc1734cab7531406bb318800cf8f62f721544cdb36511378b7c725175
+Priority: optional
+Homepage: https://github.com/pazhanir/myssh
+Description: TLS+WebSocket SSH bridge daemon for networks where port 22 is blocked
+

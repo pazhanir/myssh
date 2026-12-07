@@ -1,0 +1,7 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>myssh APT Repository</title></head>
+<body><h1>myssh APT Repository</h1><pre>
+# (Unsigned repo; set APT_GPG_PRIVATE_KEY secret to enable signed-by)
+echo "deb [trusted=yes] https://pazhanir.github.io/myssh stable main" | sudo tee /etc/apt/sources.list.d/myssh.list
+sudo apt-get update && sudo apt-get install -y mysshd
+</pre></body></html>
