@@ -61,6 +61,9 @@ func main() {
 		case "init":
 			runInit(os.Args[2:])
 			return
+		case "enable":
+			runEnable(os.Args[2:])
+			return
 		case "version", "--myssh-version":
 			fmt.Printf("myssh %s\n", version)
 			return
@@ -80,6 +83,7 @@ func runInit(args []string) {
 	tlsPin := fs.String("tls-pin", os.Getenv("MYSSH_TLS_PIN"), "Expected server TLS SPKI sha256 pin")
 	labelFlag := fs.String("label", defaultEnrollLabel(), "Client device label recorded on server")
 	secretStdin := fs.Bool("secret-stdin", false, "Read setup password from stdin")
+	noPath := fs.Bool("no-path", false, "Skip automatically adding myssh shim to shell PATH profile")
 	_ = fs.Parse(args)
 
 	pos := fs.Args()
@@ -142,6 +146,55 @@ func runInit(args []string) {
 		os.Exit(1)
 	}
 	fmt.Printf("Enrolled %s:%s (token saved to %s)\n", host, port, savedPath)
+
+	if !*noPath {
+		if err := configureShellPath(selfExe, true); err != nil {
+			fmt.Fprintf(os.Stderr, "myssh init: warning: could not configure PATH automatically: %v\n", err)
+		}
+	}
+}
+
+func runEnable(args []string) {
+	fs := flag.NewFlagSet("enable", flag.ExitOnError)
+	_ = fs.Parse(args)
+
+	if err := configureShellPath(resolveSelfExe(), false); err != nil {
+		fmt.Fprintf(os.Stderr, "myssh enable: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func configureShellPath(selfExe string, quietIfAlreadyActive bool) error {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return fmt.Errorf("cannot determine home directory")
+	}
+
+	fallbackDir := filepath.Join(home, ".local", "bin")
+	shimDir, err := shim.ResolveShimBinDir(selfExe, fallbackDir)
+	if err != nil {
+		return err
+	}
+
+	if shim.PathHasDirBeforeSystem(os.Getenv("PATH"), shimDir) {
+		if !quietIfAlreadyActive {
+			fmt.Printf("PATH already includes %s ahead of /usr/bin\n", shimDir)
+		}
+		return nil
+	}
+
+	profile := shim.DetectShellProfile(home, os.Getenv("SHELL"))
+	added, err := shim.EnsurePathInProfile(profile, shimDir)
+	if err != nil {
+		return err
+	}
+	if added {
+		fmt.Printf("Added %s to %s\n", shimDir, profile)
+	} else if !quietIfAlreadyActive {
+		fmt.Printf("%s is already configured in %s\n", shimDir, profile)
+	}
+	fmt.Printf("Reload your shell to activate: source %s\n", profile)
+	return nil
 }
 
 func defaultEnrollLabel() string {

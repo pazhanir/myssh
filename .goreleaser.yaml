@@ -116,13 +116,13 @@ brews:
       (libexec/"bin").install_symlink bin/"myssh" => "scp"
       (libexec/"bin").install_symlink bin/"myssh" => "sftp"
     caveats: |
-      To route ssh, scp, sftp, sshpass, and git through myssh automatically,
-      add the shim directory ahead of /usr/bin in your PATH (~/.zshrc):
+      Run `myssh init <vm-ip>` (which automatically adds the ssh/scp/sftp shim
+      directory to your shell profile) or run `myssh enable` anytime, then reload:
 
+        source ~/.zshrc
+
+      Or add manually:
         export PATH="#{opt_libexec}/bin:$PATH"
-
-      Then enroll once against your VM:
-        myssh init <vm-ip>
     test: |
       system "#{bin}/myssh", "version"
 

@@ -20,9 +20,10 @@ Transparently keeps stock OpenSSH working when port `22` is open, and tunnels SS
 ### macOS (Homebrew)
 ```sh
 brew install pazhanir/tap/myssh
-# Add to ~/.zshrc ahead of /usr/bin:
-export PATH="$(brew --prefix)/opt/myssh/libexec/bin:$PATH"
+myssh init <vm-ip>      # enrolls AND automatically adds the shim PATH to ~/.zshrc
+source ~/.zshrc
 ```
+*(Or run `myssh enable` to configure `~/.zshrc` without enrolling yet.)*
 
 ### Ubuntu / Debian VM (APT)
 ```sh
